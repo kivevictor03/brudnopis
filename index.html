@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histologia Układu Pokarmowego - Dashboard AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #F8FAFC;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #1E293B;
+            scroll-behavior: smooth;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 700px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 380px;
+            max-height: 450px;
+        }
+        .ai-card {
+            background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+            border: 1px solid #BFDBFE;
+            position: relative;
+            overflow: hidden;
+        }
+        .ai-card::after {
+            content: '✨';
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            font-size: 3rem;
+            opacity: 0.1;
+        }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3b82f6;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .material-card {
+            background: #FFFFFF;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .material-card:hover {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+        }
+        .flow-line-v { width: 2px; height: 24px; background: #CBD5E1; margin: 0 auto; }
+        .flow-line-h { height: 2px; background: #CBD5E1; width: 100%; }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- 
+    PALETA: Energetyczna i radosna (Vibrant Amber & Blue)
+    WYBRANA PALETA: #3B82F6, #F59E0B, #10B981, #E11D48, #8B5CF6
+    POTWIERDZENIE: Nie użyto Mermaid JS ani SVG. Wszystkie wizualizacje są oparte na Canvas (Chart.js) lub HTML/CSS.
+    -->
+
+    <nav class="sticky top-0 z-50 bg-blue-900/95 backdrop-blur-md text-white shadow-xl">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="text-2xl">🔬</span>
+                <span class="text-xl font-bold tracking-tight">HistoExplorer AI</span>
+            </div>
+            <div class="hidden lg:flex space-x-8 text-sm font-semibold uppercase tracking-widest">
+                <a href="#layers" class="hover:text-amber-400 transition-colors">Warstwy</a>
+                <a href="#id" class="hover:text-amber-400 transition-colors">Diagnostyka</a>
+                <a href="#cells" class="hover:text-amber-400 transition-colors">Komórki</a>
+                <a href="#ai-zone" class="text-amber-400 hover:text-white transition-all">✨ Strefa AI</a>
+            </div>
+        </div>
+    </nav>
+
+    <header class="bg-blue-800 text-white py-20 px-6 relative overflow-hidden">
+        <div class="max-w-4xl mx-auto text-center relative z-10">
+            <h1 class="text-5xl md:text-6xl font-black mb-6 leading-tight">Histologia Przewodu Pokarmowego</h1>
+            <p class="text-xl text-blue-100 mb-8 font-light">Eksploracja mikroskopowa od przełyku do odbytnicy wspomagana przez model Gemini.</p>
+            <div class="flex justify-center space-x-4">
+                <a href="#ai-zone" class="bg-amber-500 hover:bg-amber-400 text-blue-900 font-bold py-3 px-8 rounded-full shadow-lg transform transition hover:scale-105">
+                    ✨ Zapytaj AI
+                </a>
+            </div>
+        </div>
+        <div class="absolute inset-0 opacity-10 pointer-events-none" id="bg-pattern">
+            <!-- Tło generowane dynamicznie w JS -->
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-6 py-12 space-y-24">
+
+        <!-- SEKACJA 1: STRUKTURA ŚCIANY -->
+        <section id="layers" class="space-y-8">
+            <div class="max-w-3xl">
+                <h2 class="text-3xl font-extrabold text-slate-800 mb-4">Uniwersalny Plan Budowy</h2>
+                <p class="text-lg text-slate-600 leading-relaxed">
+                    Każdy segment cewy pokarmowej posiada cztery zasadnicze warstwy (tunicae). Zrozumienie ich proporcji i funkcji jest kluczowe dla patomorfologii. Poniższy wykres przedstawia średnią gęstość i znaczenie strukturalne każdej z warstw w typowym odcinku jelita.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div class="material-card p-8 bg-white">
+                    <div class="chart-container">
+                        <canvas id="layersChart"></canvas>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="ai-card p-6 rounded-2xl">
+                        <h3 class="font-bold text-blue-900 mb-2">Analiza AI ✨</h3>
+                        <p id="layer-ai-insight" class="text-blue-800 text-sm italic">Oczekiwanie na analizę strukturalną...</p>
+                        <button onclick="getAIInsight('Layers')" class="mt-4 text-xs font-bold bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition">
+                            Interpretuj dane ✨
+                        </button>
+                    </div>
+                    <ul class="space-y-3">
+                        <li class="flex items-center space-x-3 text-slate-700">
+                            <span class="w-3 h-3 rounded-full bg-emerald-500"></span>
+                            <span class="font-semibold">Błona Śluzowa (Mucosa):</span>
+                            <span>Sekrecja i absorpcja.</span>
+                        </li>
+                        <li class="flex items-center space-x-3 text-slate-700">
+                            <span class="w-3 h-3 rounded-full bg-blue-500"></span>
+                            <span class="font-semibold">Mięśniówka Zewnętrzna:</span>
+                            <span>Napęd peristaltyczny.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKACJA 2: DIAGNOSTYKA RÓŻNICOWA -->
+        <section id="id" class="space-y-8">
+            <div class="text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl font-extrabold text-slate-800 mb-4">Klucz Diagnostyczny</h2>
+                <p class="text-lg text-slate-600">
+                    Rozpoznawanie tkanek pod mikroskopem wymaga logicznego wykluczania cech. Nasz algorytm (i AI) pomoże Ci przejść przez ten proces.
+                </p>
+            </div>
+
+            <div class="material-card p-10 bg-slate-50 border border-slate-200">
+                <div class="flex flex-col items-center">
+                    <div class="bg-blue-900 text-white font-bold py-4 px-10 rounded-2xl shadow-xl mb-6">
+                        Czy obecne są komórki kubkowe?
+                    </div>
+                    <div class="flow-line-v"></div>
+                    <div class="w-full flex justify-center px-10">
+                        <div class="w-1/2 flex flex-col items-center">
+                            <div class="flow-line-h"></div>
+                            <div class="p-3 font-bold text-rose-600">NIE</div>
+                            <div class="bg-amber-100 border-2 border-amber-500 text-amber-800 p-4 rounded-xl font-bold">
+                                Żołądek lub Przełyk
+                            </div>
+                        </div>
+                        <div class="w-1/2 flex flex-col items-center">
+                            <div class="flow-line-h"></div>
+                            <div class="p-3 font-bold text-emerald-600">TAK</div>
+                            <div class="bg-emerald-100 border-2 border-emerald-500 text-emerald-800 p-4 rounded-xl font-bold">
+                                Jelita
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-10">
+                        <button onclick="generateQuiz()" class="bg-amber-500 hover:bg-amber-600 text-white font-black py-4 px-12 rounded-full shadow-2xl transition hover:scale-105">
+                            Wygeneruj Quiz Diagnostyczny ✨
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- STREFA AI -->
+        <section id="ai-zone" class="scroll-mt-20">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="material-card p-8 bg-blue-900 text-white">
+                        <h2 class="text-2xl font-bold mb-4">Centrum AI ✨</h2>
+                        <p class="text-blue-200 text-sm mb-6">Zadaj pytanie asystentowi lub poproś o analizę konkretnego organu.</p>
+                        <div class="space-y-4">
+                            <button onclick="quickAction('Opisz znaczenie splotu Auerbacha w chorobie Hirschsprunga.')" class="w-full text-left bg-blue-800/50 hover:bg-blue-700/50 p-3 rounded-xl text-xs border border-blue-700 transition">
+                                Klinika: Choroba Hirschsprunga ✨
+                            </button>
+                            <button onclick="quickAction('Jak odróżnić histologicznie jelito czcze od krętego?')" class="w-full text-left bg-blue-800/50 hover:bg-blue-700/50 p-3 rounded-xl text-xs border border-blue-700 transition">
+                                Różnicowanie: Jelito Cienkie ✨
+                            </button>
+                            <button onclick="quickAction('Dlaczego komórki okładzinowe są kwasochłonne?')" class="w-full text-left bg-blue-800/50 hover:bg-blue-700/50 p-3 rounded-xl text-xs border border-blue-700 transition">
+                                Cytologia: Komórki Okładzinowe ✨
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="lg:col-span-2">
+                    <div class="material-card h-full flex flex-col overflow-hidden">
+                        <div class="p-4 border-b bg-slate-50 flex justify-between items-center">
+                            <span class="font-bold text-slate-700 flex items-center">
+                                <span class="loading-spinner mr-3 hidden" id="ai-loader"></span>
+                                Terminal Asystenta Gemini
+                            </span>
+                            <span class="text-xs text-slate-400 uppercase font-bold tracking-tighter">Powered by gemini-2.5-flash</span>
+                        </div>
+                        <div id="ai-response" class="flex-1 p-6 text-slate-700 overflow-y-auto space-y-4 max-h-[500px]">
+                            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 text-sm italic">
+                                Witaj! Jestem Twoim cyfrowym histopatologiem. Wybierz akcję powyżej lub wpisz własne pytanie w panelu dolnym.
+                            </div>
+                        </div>
+                        <div class="p-4 border-t bg-white">
+                            <div class="flex space-x-2">
+                                <input type="text" id="ai-input" placeholder="Wpisz pytanie..." class="flex-1 border rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <button onclick="handleAsk()" class="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-700">Pytaj ✨</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SEKACJA 3: SPECJALIZACJA KOMÓRKOWA -->
+        <section id="cells" class="space-y-8">
+            <div class="max-w-3xl">
+                <h2 class="text-3xl font-extrabold text-slate-800 mb-4">Architektura Komórkowa</h2>
+                <p class="text-lg text-slate-600 leading-relaxed">
+                    Epithelium przewodu pokarmowego to mozaika wyspecjalizowanych jednostek. Od kwasochłonnych komórek okładzinowych po obronne komórki Panetha – każda pełni unikalną rolę w utrzymaniu homeostazy.
+                </p>
+            </div>
+            
+            <div class="material-card p-8 bg-white">
+                <div class="chart-container" style="max-width: 100%;">
+                    <canvas id="cellsChart"></canvas>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-blue-950 text-blue-300 py-12 px-6">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center">
+            <div class="mb-4 md:mb-0">
+                <h4 class="text-xl font-bold text-white">HistoExplorer AI</h4>
+                <p class="text-xs">Edukacyjna platforma histologiczna.</p>
+            </div>
+            <div class="text-xs text-center md:text-right">
+                <p>&copy; 2025 Analiza Struktur Mikroskopowych.</p>
+                <p class="mt-1 opacity-50">Wszystkie wykresy generowane dynamicznie przez Chart.js.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Konfiguracja API Gemini
+        const apiKey = ""; // Klucz zostanie wstawiony przez środowisko
+        const MODEL_NAME = "gemini-2.5-flash-preview-09-2025";
+        
+        // Funkcja wywołująca API z mechanizmem wykładniczego wycofywania
+        async function fetchGemini(prompt, systemInstruction = "") {
+            const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined
+            };
+
+            const retries = 5;
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (!response.ok) {
+                        if (response.status === 429 || response.status >= 500) {
+                            throw new Error('Retryable error');
+                        }
+                        throw new Error('API request failed');
+                    }
+                    
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || "Brak odpowiedzi od AI.";
+                } catch (err) {
+                    if (i === retries - 1) throw err;
+                    const delay = Math.pow(2, i) * 1000;
+                    await new Promise(res => setTimeout(res, delay));
+                }
+            }
+        }
+
+        // Akcje UI dla AI
+        async function handleAsk() {
+            const input = document.getElementById('ai-input');
+            const query = input.value.trim();
+            if (!query) return;
+            
+            input.value = "";
+            appendMessage('user', query);
+            await getAIResponse(query);
+        }
+
+        async function quickAction(query) {
+            appendMessage('user', query);
+            await getAIResponse(query);
+            window.location.hash = "ai-zone";
+        }
+
+        async function getAIResponse(query) {
+            const loader = document.getElementById('ai-loader');
+            loader.classList.remove('hidden');
+            
+            const sys = "Jesteś ekspertem histologii i patomorfologii. Odpowiadaj w języku polskim. Skup się na faktach naukowych dotyczących układu pokarmowego. Twoje odpowiedzi powinny być zwięzłe i profesjonalne.";
+            
+            try {
+                const text = await fetchGemini(query, sys);
+                appendMessage('ai', text);
+            } catch (err) {
+                appendMessage('ai', "Przepraszam, nie udało mi się przetworzyć Twojego zapytania. Spróbuj ponownie później.");
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        async function getAIInsight(topic) {
+            const container = document.getElementById('layer-ai-insight');
+            container.innerHTML = "Analizuję struktury... <span class='loading-spinner'></span>";
+            
+            const prompt = `Zanalizuj proporcje warstw ściany jelita (Mucosa: 35%, Muscularis: 40%, Submucosa: 15%, Serosa: 10%). Wyjaśnij krótko, dlaczego mięśniówka zewnętrzna zajmuje największą część i jakie to ma znaczenie dla peristaltyki.`;
+            
+            try {
+                const text = await fetchGemini(prompt, "Jesteś analitykiem danych medycznych.");
+                container.innerText = text;
+            } catch (err) {
+                container.innerText = "Błąd analizy.";
+            }
+        }
+
+        async function generateQuiz() {
+            appendMessage('ai', "Generuję quiz diagnostyczny... Sekundkę ✨");
+            const prompt = "Wygeneruj 3 krótkie pytania testowe (a, b, c) sprawdzające umiejętność odróżniania odcinków układu pokarmowego na podstawie cech histologicznych (np. komórki Panetha, kępki Peyera, gruczoły Brunnera).";
+            
+            try {
+                const text = await fetchGemini(prompt, "Jesteś profesorem histologii.");
+                appendMessage('ai', "Oto Twój quiz:\n\n" + text);
+                window.location.hash = "ai-zone";
+            } catch (err) {
+                appendMessage('ai', "Nie udało się wygenerować quizu.");
+            }
+        }
+
+        function appendMessage(role, text) {
+            const container = document.getElementById('ai-response');
+            const div = document.createElement('div');
+            div.className = role === 'user' 
+                ? "bg-slate-100 p-4 rounded-xl ml-8 border border-slate-200 text-sm" 
+                : "bg-blue-50 p-4 rounded-xl mr-8 border border-blue-100 text-sm";
+            div.innerHTML = `<strong>${role === 'user' ? 'Ty' : 'Ekspert AI ✨'}:</strong><br>${text.replace(/\n/g, '<br>')}`;
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- Inicjalizacja Wykresów ---
+        
+        function setupCharts() {
+            // Chart 1: Warstwy
+            const ctx1 = document.getElementById('layersChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Mucosa', 'Muscularis Externa', 'Submucosa', 'Serosa/Adventitia'],
+                    datasets: [{
+                        data: [35, 40, 15, 10],
+                        backgroundColor: ['#10B981', '#3B82F6', '#F59E0B', '#E11D48'],
+                        borderWidth: 0,
+                        hoverOffset: 20
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { padding: 20, font: { weight: 'bold' } } }
+                    }
+                }
+            });
+
+            // Chart 2: Komórki
+            const ctx2 = document.getElementById('cellsChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: ['Przełyk', 'Żołądek (Trzon)', 'Dwunastnica', 'Jelito Kręte', 'Okrężnica'],
+                    datasets: [
+                        {
+                            label: 'Komórki Nabłonkowe',
+                            data: [90, 20, 70, 60, 40],
+                            backgroundColor: '#10B981'
+                        },
+                        {
+                            label: 'Komórki Okładzinowe',
+                            data: [0, 45, 0, 0, 0],
+                            backgroundColor: '#E11D48'
+                        },
+                        {
+                            label: 'Komórki Kubkowe',
+                            data: [0, 0, 15, 30, 55],
+                            backgroundColor: '#F59E0B'
+                        },
+                        {
+                            label: 'Komórki Główne',
+                            data: [0, 35, 0, 0, 0],
+                            backgroundColor: '#8B5CF6'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: { stacked: true },
+                        y: { stacked: true, beginAtZero: true, max: 100 }
+                    },
+                    plugins: {
+                        legend: { position: 'top' }
+                    }
+                }
+            });
+        }
+
+        window.onload = () => {
+            setupCharts();
+            // Dekoracja tła
+            const bg = document.getElementById('bg-pattern');
+            for(let i=0; i<20; i++) {
+                const el = document.createElement('div');
+                el.innerText = "🔬";
+                el.style.position = 'absolute';
+                el.style.left = Math.random() * 100 + "%";
+                el.style.top = Math.random() * 100 + "%";
+                el.style.fontSize = Math.random() * 2 + 1 + "rem";
+                el.style.transform = `rotate(${Math.random() * 360}deg)`;
+                bg.appendChild(el);
+            }
+        };
+    </script>
+</body>
+</html>
